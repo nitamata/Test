@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Мои задачи — Удобный планировщик</title>
+    <!-- Подключаем Tailwind CSS для современной стилизации -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Подключаем шрифт Inter с поддержкой кириллицы -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eef2ff',
+                            100: '#e0e7ff',
+                            500: '#6366f1',
+                            600: '#4f46e5',
+                            700: '#4338ca',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-slate-100 text-slate-800 antialiased min-h-screen flex flex-col items-center py-6 px-4 sm:py-12 selection:bg-brand-100 selection:text-brand-700">
+
+    <!-- Основной контейнер приложения -->
+    <main class="w-full max-w-xl bg-white rounded-3xl shadow-xl shadow-slate-200/70 border border-slate-100 overflow-hidden transition-all">
+        
+        <!-- Шапка с заголовком и текущей датой -->
+        <header class="bg-gradient-to-br from-brand-600 to-indigo-700 px-6 py-7 sm:px-8 sm:py-8 text-white">
+            <div class="flex items-center justify-between gap-4">
+                <div>
+                    <h1 class="text-2xl sm:text-3xl font-bold tracking-tight">Мои задачи</h1>
+                    <p id="current-date" class="text-indigo-100 text-sm mt-1 capitalize"></p>
+                </div>
+                <!-- Индикатор прогресса -->
+                <div class="bg-white/15 backdrop-blur-sm px-3.5 py-2 rounded-2xl text-right border border-white/10 shrink-0">
+                    <span id="progress-text" class="text-sm font-semibold block">0 / 0</span>
+                    <span class="text-xs text-indigo-100">выполнено</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Секция добавления новой задачи -->
+        <section class="p-5 sm:p-6 border-b border-slate-100 bg-slate-50/50">
+            <form id="todo-form" class="flex flex-col sm:flex-row gap-3">
+                <div class="relative flex-1">
+                    <input 
+                        type="text" 
+                        id="todo-input" 
+                        placeholder="Что нужно сделать?" 
+                        autocomplete="off"
+                        maxlength="200"
+                        class="w-full pl-4 pr-4 py-3.5 bg-white border border-slate-200 rounded-2xl text-slate-800 placeholder-slate-400 focus:outline-none focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 transition-all text-base"
+                    >
+                </div>
+                <button 
+                    type="submit" 
+                    class="inline-flex items-center justify-center gap-2 px-6 py-3.5 bg-brand-600 hover:bg-brand-700 active:scale-[0.98] text-white font-medium rounded-2xl shadow-md shadow-brand-600/20 transition-all cursor-pointer shrink-0"
+                >
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M12 4v16m8-8H4"></path>
+                    </svg>
+                    <span>Добавить</span>
+                </button>
+            </form>
+            <!-- Сообщение об ошибке при пустом вводе -->
+            <p id="error-message" class="text-rose-500 text-xs font-medium mt-2 ml-1 hidden">
+                Пожалуйста, введите текст задачи.
+            </p>
+        </section>
+
+        <!-- Панель фильтров -->
+        <nav aria-label="Фильтр задач" class="px-5 sm:px-6 pt-4 pb-2 flex items-center justify-between gap-2 border-b border-slate-100 overflow-x-auto">
+            <div class="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl w-full sm:w-auto">
+                <button 
+                    type="button" 
+                    data-filter="all" 
+                    class="filter-btn flex-1 sm:flex-initial px-3.5 py-1.5 rounded-lg text-sm font-medium transition-all bg-white text-slate-800 shadow-sm cursor-pointer"
+                >
+                    Все
+                </button>
+                <button 
+                    type="button" 
+                    data-filter="active" 
+                    class="filter-btn flex-1 sm:flex-initial px-3.5 py-1.5 rounded-lg text-sm font-medium transition-all text-slate-500 hover:text-slate-700 cursor-pointer"
+                >
+                    Активные
+                </button>
+                <button 
+                    type="button" 
+                    data-filter="completed" 
+                    class="filter-btn flex-1 sm:flex-initial px-3.5 py-1.5 rounded-lg text-sm font-medium transition-all text-slate-500 hover:text-slate-700 cursor-pointer"
+                >
+                    Выполненные
+                </button>
+            </div>
+        </nav>
+
+        <!-- Список задач -->
+        <section class="p-4 sm:p-6 min-h-[260px] flex flex-col">
+            <ul id="todo-list" class="space-y-2.5">
+                <!-- Задачи рендерятся динамически через JavaScript -->
+            </ul>
+
+            <!-- Пустое состояние (когда задач нет) -->
+            <div id="empty-state" class="hidden flex-1 flex flex-col items-center justify-center text-center py-10 px-4">
+                <div class="w-16 h-16 bg-slate-100 text-slate-400 rounded-2xl flex items-center justify-center mb-4">
+                    <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"></path>
+                    </svg>
+                </div>
+                <h3 id="empty-title" class="text-slate-700 font-semibold text-base">Задач пока нет</h3>
+                <p id="empty-subtitle" class="text-slate-400 text-sm mt-1 max-w-xs">
+                    Добавьте свою первую задачу выше, чтобы начать планировать день.
+                </p>
+            </div>
+        </section>
+
+        <!-- Нижняя панель со счетчиком и очисткой выполненных -->
+        <footer class="px-5 py-4 sm:px-6 bg-slate-50 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3 text-xs sm:text-sm text-slate-500">
+            <span id="items-left">Осталось задач: 0</span>
+            <button 
+                type="button" 
+                id="clear-completed-btn" 
+                class="text-slate-500 hover:text-rose-600 font-medium transition-colors hidden cursor-pointer"
+            >
+                Очистить выполненные
+            </button>
+        </footer>
+    </main>
+
+    <!-- Подпись внизу экрана -->
+    <p class="text-slate-400 text-xs mt-6 text-center">
+        Все задачи автоматически сохраняются в вашем браузере
+    </p>
+
+    <script>
+        // Ключ для хранения данных в localStorage
+        const STORAGE_KEY = 'modern_todo_tasks_ru_v1';
+
+        // Состояние приложения
+        let tasks = [];
+        let currentFilter = 'all';
+
+        // Элементы DOM
+        const todoForm = document.getElementById('todo-form');
+        const todoInput = document.getElementById('todo-input');
+        const errorMessage = document.getElementById('error-message');
+        const todoList = document.getElementById('todo-list');
+        const emptyState = document.getElementById('empty-state');
+        const emptyTitle = document.getElementById('empty-title');
+        const emptySubtitle = document.getElementById('empty-subtitle');
+        const itemsLeftEl = document.getElementById('items-left');
+        const progressTextEl = document.getElementById('progress-text');
+        const clearCompletedBtn = document.getElementById('clear-completed-btn');
+        const filterBtns = document.querySelectorAll('.filter-btn');
+        const currentDateEl = document.getElementById('current-date');
+
+        /**
+         * Инициализация приложения при загрузке страницы
+         */
+        function init() {
+            renderCurrentDate();
+            loadTasks();
+            renderTasks();
+            bindEvents();
+        }
+
+        /**
+         * Отображение текущей даты на русском языке
+         */
+        function renderCurrentDate() {
+            try {
+                const now = new Date();
+                const options = { weekday: 'long', day: 'numeric', month: 'long' };
+                currentDateEl.textContent = now.toLocaleDateString('ru-RU', options);
+            } catch (error) {
+                console.error('Ошибка форматирования даты:', error);
+            }
+        }
+
+        /**
+         * Загрузка задач из localStorage с обработкой ошибок
+         */
+        function loadTasks() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    if (Array.isArray(parsed)) {
+                        tasks = parsed;
+                    }
+                }
+            } catch (error) {
+                console.error('Не удалось загрузить задачи из localStorage:', error);
+                tasks = [];
+            }
+        }
+
+        /**
+         * Сохранение текущего списка задач в localStorage
+         */
+        function saveTasks() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+            } catch (error) {
+                console.error('Не удалось сохранить задачи в localStorage:', error);
+            }
+        }
+
+        /**
+         * Привязка обработчиков событий
+         */
+        function bindEvents() {
+            // Отправка формы создания задачи
+            todoForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                addTask();
+            });
+
+            // Скрытие ошибки при вводе текста
+            todoInput.addEventListener('input', () => {
+                if (!errorMessage.classList.contains('hidden')) {
+                    errorMessage.classList.add('hidden');
+                    todoInput.classList.remove('border-rose-400', 'focus:border-rose-500');
+                }
+            });
+
+            // Переключение фильтров
+            filterBtns.forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    currentFilter = btn.dataset.filter;
+                    updateFilterButtons();
+                    renderTasks();
+                });
+            });
+
+            // Удаление всех выполненных задач
+            clearCompletedBtn.addEventListener('click', clearCompletedTasks);
+        }
+
+        /**
+         * Добавление новой задачи
+         */
+        function addTask() {
+            const text = todoInput.value.trim();
+
+            if (!text) {
+                errorMessage.classList.remove('hidden');
+                todoInput.classList.add('border-rose-400', 'focus:border-rose-500');
+                todoInput.focus();
+                return;
+            }
+
+            const newTask = {
+                id: Date.now().toString() + Math.random().toString(36).substring(2, 6),
+                text: text,
+                completed: false,
+                createdAt: Date.now()
+            };
+
+            // Добавляем в начало списка, чтобы новые задачи были сверху
+            tasks.unshift(newTask);
+            saveTasks();
+
+            // Если пользователь был на вкладке "Выполненные", переключаем на "Все", чтобы он увидел новую задачу
+            if (currentFilter === 'completed') {
+                currentFilter = 'all';
+                updateFilterButtons();
+            }
+
+            todoInput.value = '';
+            renderTasks();
+        }
+
+        /**
+         * Переключение статуса выполнения задачи (выполнена / активна)
+         */
+        function toggleTask(id) {
+            tasks = tasks.map((task) => {
+                if (task.id === id) {
+                    return { ...task, completed: !task.completed };
+                }
+                return task;
+            });
+            saveTasks();
+            renderTasks();
+        }
+
+        /**
+         * Удаление задачи по идентификатору с плавной анимацией
+         */
+        function deleteTask(id, element) {
+            if (element) {
+                element.classList.add('opacity-0', 'scale-95');
+                setTimeout(() => {
+                    tasks = tasks.filter((task) => task.id !== id);
+                    saveTasks();
+                    renderTasks();
+                }, 150);
+            } else {
+                tasks = tasks.filter((task) => task.id !== id);
+                saveTasks();
+                renderTasks();
+            }
+        }
+
+        /**
+         * Очистка всех выполненных задач
+         */
+        function clearCompletedTasks() {
+            tasks = tasks.filter((task) => !task.completed);
+            saveTasks();
+            renderTasks();
+        }
+
+        /**
+         * Обновление визуального состояния кнопок фильтрации
+         */
+        function updateFilterButtons() {
+            filterBtns.forEach((btn) => {
+                if (btn.dataset.filter === currentFilter) {
+                    btn.classList.add('bg-white', 'text-slate-800', 'shadow-sm');
+                    btn.classList.remove('text-slate-500', 'hover:text-slate-700');
+                } else {
+                    btn.classList.remove('bg-white', 'text-slate-800', 'shadow-sm');
+                    btn.classList.add('text-slate-500', 'hover:text-slate-700');
+                }
+            });
+        }
+
+        /**
+         * Правильное склонение слова "задача" для счетчика
+         */
+        function getTasksWordForm(count) {
+            const absCount = Math.abs(count) % 100;
+            const lastDigit = absCount % 10;
+            if (absCount > 10 && absCount < 20) return 'задач';
+            if (lastDigit > 1 && lastDigit < 5) return 'задачи';
+            if (lastDigit === 1) return 'задача';
+            return 'задач';
+        }
+
+        /**
+         * Отрисовка списка задач и обновление счетчиков
+         */
+        function renderTasks() {
+            // Фильтрация задач
+            const filteredTasks = tasks.filter((task) => {
+                if (currentFilter === 'active') return !task.completed;
+                if (currentFilter === 'completed') return task.completed;
+                return true;
+            });
+
+            // Подсчет статистики
+            const totalCount = tasks.length;
+            const completedCount = tasks.filter((t) => t.completed).length;
+            const activeCount = totalCount - completedCount;
+
+            // Обновление счетчиков в шапке и футере
+            progressTextEl.textContent = `${completedCount} / ${totalCount}`;
+            itemsLeftEl.textContent = `Осталось: ${activeCount} ${getTasksWordForm(activeCount)}`;
+
+            // Показываем или скрываем кнопку очистки выполненных
+            if (completedCount > 0) {
+                clearCompletedBtn.classList.remove('hidden');
+            } else {
+                clearCompletedBtn.classList.add('hidden');
+            }
+
+            // Очищаем текущий список в DOM
+            todoList.innerHTML = '';
+
+            // Управление пустым состоянием
+            if (filteredTasks.length === 0) {
+                emptyState.classList.remove('hidden');
+                if (totalCount === 0) {
+                    emptyTitle.textContent = 'Задач пока нет';
+                    emptySubtitle.textContent = 'Добавьте свою первую задачу выше, чтобы начать планировать день.';
+                } else if (currentFilter === 'active') {
+                    emptyTitle.textContent = 'Все задачи выполнены!';
+                    emptySubtitle.textContent = 'Отличная работа! У вас не осталось активных задач.';
+                } else if (currentFilter === 'completed') {
+                    emptyTitle.textContent = 'Нет выполненных задач';
+                    emptySubtitle.textContent = 'Отметьте любую задачу галочкой, когда справитесь с ней.';
+                }
+                return;
+            } else {
+                emptyState.classList.add('hidden');
+            }
+
+            // Генерация элементов списка
+            filteredTasks.forEach((task) => {
+                const li = document.createElement('li');
+                li.className = `group flex items-center justify-between gap-3 p-3.5 sm:p-4 rounded-2xl border transition-all duration-150 ${
+                    task.completed 
+                        ? 'bg-slate-50/80 border-slate-100' 
+                        : 'bg-white border-slate-200/80 hover:border-brand-300 hover:shadow-sm'
+                }`;
+
+                // Левая часть: кастомный чекбокс + текст задачи
+                const leftWrapper = document.createElement('label');
+                leftWrapper.className = 'flex items-center gap-3.5 flex-1 min-w-0 cursor-pointer select-none';
+
+                const checkbox = document.createElement('input');
+                checkbox.type = 'checkbox';
+                checkbox.checked = task.completed;
+                checkbox.className = 'sr-only';
+                checkbox.addEventListener('change', () => toggleTask(task.id));
+
+                // Визуальный чекбокс
+                const customCheckbox = document.createElement('span');
+                customCheckbox.className = `w-6 h-6 rounded-lg flex items-center justify-center border-2 transition-all shrink-0 ${
+                    task.completed
+                        ? 'bg-emerald-500 border-emerald-500 text-white'
+                        : 'border-slate-300 group-hover:border-brand-500 bg-white'
+                }`;
+
+                if (task.completed) {
+                    customCheckbox.innerHTML = `
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path>
+                        </svg>
+                    `;
+                }
+
+                // Текст задачи (используем textContent для защиты от XSS)
+                const textSpan = document.createElement('span');
+                textSpan.textContent = task.text;
+                textSpan.className = `text-sm sm:text-base break-words transition-all ${
+                    task.completed
+                        ? 'line-through text-slate-400'
+                        : 'text-slate-700 font-medium'
+                }`;
+
+                leftWrapper.appendChild(checkbox);
+                leftWrapper.appendChild(customCheckbox);
+                leftWrapper.appendChild(textSpan);
+
+                // Кнопка удаления задачи
+                const deleteBtn = document.createElement('button');
+                deleteBtn.type = 'button';
+                deleteBtn.title = 'Удалить задачу';
+                deleteBtn.setAttribute('aria-label', 'Удалить задачу');
+                deleteBtn.className = 'p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition-colors sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100 cursor-pointer shrink-0';
+                deleteBtn.innerHTML = `
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                    </svg>
+                `;
+                deleteBtn.addEventListener('click', () => deleteTask(task.id, li));
+
+                li.appendChild(leftWrapper);
+                li.appendChild(deleteBtn);
+                todoList.appendChild(li);
+            });
+        }
+
+        // Запуск после полной загрузки DOM
+        document.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
